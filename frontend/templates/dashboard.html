@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SmartMedic AI</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0b0f1a;--sb:#0d1220;--card:#161f30;--card2:#1a2438;
+  --border:#1e2d45;--border2:#243552;
+  --blue:#3b82f6;--blue2:#60a5fa;
+  --green:#22c55e;--red:#ef4444;--orange:#f97316;--yellow:#eab308;--purple:#a855f7;--cyan:#06b6d4;
+  --text:#e2e8f0;--t2:#94a3b8;--t3:#64748b;
+}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;display:flex;height:100vh;overflow:hidden}
+.sb{width:240px;background:var(--sb);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.sb-logo{padding:20px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.sb-icon{width:36px;height:36px;background:linear-gradient(135deg,#3b82f6,#06b6d4);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.sb-name{font-size:14px;font-weight:700}
+.sb-sub{font-size:11px;color:var(--t3)}
+.nav{padding:12px 8px;flex:1}
+.ni{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;color:var(--t2);font-size:13px;transition:.15s;margin-bottom:2px;user-select:none}
+.ni:hover{background:var(--card);color:var(--text)}
+.ni.active{background:rgba(59,130,246,.15);color:var(--blue2);border-right:2px solid var(--blue)}
+.ni-arr{margin-left:auto;font-size:11px;opacity:.4}
+.sb-foot{padding:14px 16px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.pdot{width:8px;height:8px;background:var(--green);border-radius:50%;animation:pd 2s infinite;flex-shrink:0}
+@keyframes pd{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.5)}60%{box-shadow:0 0 0 5px transparent}}
+.pg{flex:1;overflow-y:auto;padding:28px;display:none}
+.pg.on{display:block}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px}
+.ph h1{font-size:26px;font-weight:700;background:linear-gradient(90deg,#60a5fa,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.ph p{font-size:13px;color:var(--t3);margin-top:3px}
+.pill{padding:5px 14px;border-radius:20px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.pill-g{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.3)}
+.pill-b{background:rgba(59,130,246,.15);color:var(--blue2);border:1px solid rgba(59,130,246,.3)}
+.pdot2{width:7px;height:7px;border-radius:50%;background:currentColor}
+.sgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:24px}
+.sc{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 14px;position:relative;overflow:hidden}
+.sc-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--t3);margin-bottom:10px;line-height:1.3}
+.sc-val{font-size:30px;font-weight:700;line-height:1}
+.sc-sub{font-size:11px;color:var(--t3);margin-top:5px}
+.sc-ic{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.icr{background:var(--red)}.icb{background:var(--blue)}.icp{background:var(--purple)}.icg{background:var(--green)}.ico{background:var(--orange)}.icgr{background:#475569}
+.box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px}
+.bh{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.bt{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.dash-grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.inc-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.inc-row:last-child{border-bottom:none}
+.inc-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.dot-r{background:var(--red)}.dot-o{background:var(--orange)}.dot-y{background:var(--yellow)}
+.inc-info{flex:1;min-width:0}
+.inc-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inc-loc{font-size:11px;color:var(--t3)}
+.inc-badge{font-size:10px;padding:2px 8px;border-radius:6px;font-weight:600;white-space:nowrap}
+.ib-s{background:rgba(239,68,68,.15);color:var(--red)}
+.ib-c{background:rgba(239,68,68,.25);color:#ff6b6b}
+.ib-m{background:rgba(234,179,8,.15);color:var(--yellow)}
+.act-item{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.act-item:last-child{border-bottom:none}
+.act-icon{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.ai-b{background:rgba(59,130,246,.2)}.ai-g{background:rgba(34,197,94,.2)}.ai-r{background:rgba(239,68,68,.2)}.ai-o{background:rgba(249,115,22,.2)}
+.act-text{flex:1;font-size:12px;line-height:1.4}
+.act-time{font-size:10px;color:var(--t3);margin-top:2px}
+.dispatch-section{display:flex;flex-direction:column;gap:12px}
+.dispatch-btn{width:100%;padding:14px;background:linear-gradient(135deg,var(--red),#dc2626);border:none;color:#fff;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;transition:.2s;letter-spacing:.5px}
+.dispatch-btn:hover{transform:scale(1.02);opacity:.9}
+.dispatch-btn:active{transform:scale(.98)}
+.dispatch-inputs{display:flex;flex-direction:column;gap:8px}
+.dinp{width:100%;padding:8px 12px;background:var(--card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:12px}
+.dinp:focus{outline:none;border-color:var(--blue)}
+.sev-btns{display:flex;gap:6px}
+.sev-btn{flex:1;padding:6px;border-radius:6px;border:1px solid var(--border2);background:var(--card2);color:var(--t2);font-size:11px;cursor:pointer;text-align:center;transition:.15s}
+.sev-btn.sel{border-color:var(--red);background:rgba(239,68,68,.15);color:var(--red)}
+.dispatch-result{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);border-radius:8px;padding:10px;font-size:12px;color:var(--green);display:none}
+#miniMap{height:220px;border-radius:8px;overflow:hidden}
+.ai-wrap{display:grid;grid-template-columns:1fr 300px;gap:20px}
+.camgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cam{background:#060c18;border:1px solid var(--border);border-radius:10px;overflow:hidden;cursor:pointer;transition:.2s}
+.cam:hover{border-color:var(--blue)}
+.cfeed{height:110px;display:flex;align-items:center;justify-content:center;position:relative;background:#040910;font-size:26px;opacity:.25}
+.cdot{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%}
+.cdg{background:var(--green);box-shadow:0 0 6px var(--green)}.cdo{background:var(--orange)}
+.cfoot{padding:8px 10px}
+.cname{font-size:11px;font-weight:600;margin-bottom:5px}
+.ctags{display:flex;gap:4px}
+.tag{font-size:10px;padding:1px 7px;border-radius:8px;font-weight:500}
+.tgr{background:rgba(34,197,94,.15);color:var(--green)}
+.tpu{background:rgba(168,85,247,.15);color:var(--purple)}
+.tmn{background:rgba(71,85,105,.2);color:var(--t3)}
+.mbox{background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:14px;margin-bottom:14px}
+.mb-stats{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:4px}
+.msv{font-size:18px;font-weight:700}.msv.bl{color:var(--blue2)}.msv.pu{color:var(--purple)}.msv.gr{color:var(--green)}
+.msl{font-size:10px;color:var(--t3)}
+.dsec{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--t3);margin:12px 0 8px}
+.dcls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dc{background:var(--card2);border-radius:8px;padding:10px}
+.dct{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.dcn{font-size:11px}
+.dcp{font-size:12px;font-weight:700;color:var(--blue2)}.dcp.or{color:var(--orange)}
+.dbar{height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.dfil{height:100%;border-radius:2px}
+.dfbl{background:var(--blue2)}.dfor{background:var(--orange)}
+.drow{display:grid;grid-template-columns:300px 1fr;gap:20px}
+.ditm{background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:12px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+.dico{width:42px;height:42px;background:linear-gradient(135deg,var(--blue),var(--cyan));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.dinf{flex:1}
+.ditop{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.dname{font-size:13px;font-weight:600}
+.dbadge{font-size:10px;padding:2px 8px;border-radius:6px;font-weight:600}
+.dbav{background:rgba(34,197,94,.2);color:var(--green)}.dbdi{background:rgba(234,179,8,.2);color:var(--yellow)}.dbch{background:rgba(168,85,247,.2);color:var(--purple)}
+.brow{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--t3)}
+.btrack{flex:1;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.bfil{height:100%;border-radius:2px}
+.bfg{background:var(--green)}.bfy{background:var(--yellow)}.bfr{background:var(--red)}
+.mwrap{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:16px}
+.mhead{padding:12px 16px;border-bottom:1px solid var(--border)}
+#droneMap{height:260px}
+.rtabs{display:flex;gap:4px;background:var(--card2);padding:4px;border-radius:8px;margin:12px 0 14px}
+.rtab{flex:1;padding:7px;text-align:center;font-size:12px;font-weight:600;border-radius:6px;cursor:pointer;color:var(--t3);transition:.15s}
+.rtab.on{background:var(--sb);color:var(--text)}
+.rcard{background:var(--card2);border-radius:10px;padding:14px;margin-bottom:10px}
+.rchead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.rcname{font-size:13px;font-weight:600}
+.rcb{font-size:10px;padding:2px 8px;border-radius:6px}
+.rcbopt{background:rgba(59,130,246,.2);color:var(--blue2)}
+.rcbtr{background:rgba(234,179,8,.15);color:var(--yellow);border:1px solid rgba(234,179,8,.3)}
+.rcst{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+.rsv{font-size:18px;font-weight:700;color:var(--blue2)}.rsv.or{color:var(--orange)}
+.rsl{font-size:10px;color:var(--t3)}
+.rpath{font-size:11px;color:var(--t3);margin-top:10px}
+.ctrk{height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin:4px 0}
+.cfil2{height:100%;border-radius:2px;background:var(--orange)}
+.etabox{background:rgba(34,197,94,.07);border:1px solid rgba(34,197,94,.2);border-radius:10px;padding:14px;text-align:center}
+.etav{font-size:30px;font-weight:700;color:var(--green)}
+.etas{font-size:11px;color:var(--t3)}
+.hrow{display:grid;grid-template-columns:1fr 290px;gap:20px}
+.igrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.icard{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
+.itop{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.iname{font-size:13px;font-weight:600;flex:1;margin-right:8px;line-height:1.4}
+.idb{font-size:10px;padding:3px 8px;border-radius:6px;text-align:center;line-height:1.5;flex-shrink:0}
+.idbdr{background:rgba(59,130,246,.15);color:var(--blue2)}.idbam{background:rgba(34,197,94,.15);color:var(--green)}
+.sev{display:inline-block;font-size:10px;padding:2px 10px;border-radius:6px;font-weight:600;margin-bottom:8px}
+.sevs{background:rgba(239,68,68,.15);color:var(--red)}.sevc{background:rgba(239,68,68,.25);color:#ff6b6b}.sevm{background:rgba(234,179,8,.15);color:var(--yellow)}
+.iloc{font-size:11px;color:var(--t3);margin-bottom:10px}
+.epair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.epd{background:rgba(59,130,246,.1);border-radius:8px;padding:10px;text-align:center}
+.epa{background:rgba(34,197,94,.1);border-radius:8px;padding:10px;text-align:center}
+.epv{font-size:20px;font-weight:700}.epvb{color:var(--blue2)}.epvg{color:var(--green)}
+.epl{font-size:10px;color:var(--t3)}
+.iacts{display:flex;gap:8px}
+.abtn{flex:1;padding:7px;border-radius:8px;border:1px solid var(--border2);background:var(--card2);color:var(--t2);font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px}
+.abtn:hover{background:var(--border);color:var(--text)}
+.hcap{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px}
+.hcrow{margin-bottom:14px}
+.hcname{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:4px}
+.hcst{font-size:10px;margin-bottom:6px}.hcst.lim{color:var(--orange)}.hcst.acc{color:var(--green)}
+.hcbar{height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.hcfil{height:100%;border-radius:3px;background:var(--orange)}.hcfil.acc{background:var(--green)}
+.afleet{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
+.aitm{background:var(--card2);border-radius:10px;padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.aico{width:38px;height:38px;background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.3);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.ainf{flex:1}
+.aitop{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.aname{font-size:13px;font-weight:600}
+.abadge{font-size:10px;padding:2px 8px;border-radius:6px;font-weight:600}
+.abav{background:rgba(34,197,94,.2);color:var(--green)}.abdi{background:rgba(59,130,246,.2);color:var(--blue2)}
+.acrew{font-size:11px;color:var(--t3)}
+.dtabs{display:flex;background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:20px}
+.dtab{flex:1;padding:12px;text-align:center;font-size:13px;font-weight:600;cursor:pointer;color:var(--t3);border-right:1px solid var(--border);transition:.15s}
+.dtab:last-child{border-right:none}
+.dtab.on{background:rgba(59,130,246,.1);color:var(--blue2)}
+.dtc{display:none}.dtc.on{display:block}
+.arch{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;text-align:center;margin-bottom:20px}
+.arch-row{display:flex;justify-content:center;gap:12px;margin-bottom:6px}
+.abox{padding:12px 16px;border-radius:10px;font-size:12px;font-weight:600;min-width:110px;text-align:center}
+.abpu{background:rgba(168,85,247,.15);border:1px solid rgba(168,85,247,.3);color:var(--purple)}
+.abbl{background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);color:var(--blue2)}
+.abgr{background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.3);color:var(--green)}
+.abcy{background:rgba(6,182,212,.2);border:1px solid rgba(6,182,212,.3);color:var(--cyan)}
+.abmn{background:linear-gradient(135deg,#5b21b6,#7c3aed);color:#fff;min-width:260px;padding:18px 24px}
+.abyl{background:rgba(234,179,8,.15);border:1px solid rgba(234,179,8,.3);color:var(--yellow)}
+.arch-arr{font-size:20px;color:var(--t3);margin:2px 0}
+.arch-sub{font-size:11px;opacity:.7;margin-top:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sfbox{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px}
+.sfg{margin-bottom:14px}
+.sfgn{font-size:12px;font-weight:700;color:var(--t2);margin-bottom:8px}
+.sfi{display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--t2);margin-bottom:6px}
+.sig{color:var(--green)}.sio{color:var(--orange)}
+.enhi{background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.enhn{font-size:13px;font-weight:600;margin-bottom:3px}
+.enhd{font-size:11px;color:var(--t3)}
+.phb{font-size:10px;padding:3px 10px;border-radius:6px;background:rgba(59,130,246,.15);color:var(--blue2);white-space:nowrap;flex-shrink:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{padding:4px 12px;background:var(--card2);border:1px solid var(--border2);border-radius:20px;font-size:12px}
+</style>
+</head>
+<body>
+
+<div class="sb">
+  <div class="sb-logo">
+    <div class="sb-icon">🚁</div>
+    <div><div class="sb-name">SmartMedic AI</div><div class="sb-sub">Emergency Response</div></div>
+  </div>
+  <nav class="nav">
+    <div class="ni active" onclick="goto('dash',this)"><span>⊞</span> Dashboard <span class="ni-arr">›</span></div>
+    <div class="ni" onclick="goto('aimon',this)"><span>📷</span> AI Monitoring <span class="ni-arr">›</span></div>
+    <div class="ni" onclick="goto('drone',this)"><span>✈️</span> Drone Control <span class="ni-arr">›</span></div>
+    <div class="ni" onclick="goto('hosp',this)"><span>🏥</span> Hospital Dashboard <span class="ni-arr">›</span></div>
+    <div class="ni" onclick="goto('docs',this)"><span>📄</span> Documentation <span class="ni-arr">›</span></div>
+  </nav>
+  <div class="sb-foot">
+    <div class="pdot"></div>
+    <div><div style="font-size:12px;font-weight:600">System Online</div><div style="font-size:10px;color:var(--t3)">All systems operational</div></div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="pg on" id="pg-dash">
+  <div class="ph">
+    <div><h1>SmartMedic AI</h1><p>AI-Powered Emergency Drone Dispatcher</p></div>
+    <span class="pill pill-g"><span class="pdot2"></span>System Online</span>
+  </div>
+  <div class="sgrid">
+    <div class="sc"><div class="sc-ic icr">⚠️</div><div class="sc-lbl">Active<br>Incidents</div><div class="sc-val" id="s-inc">—</div><div class="sc-sub" id="s-sev">loading...</div></div>
+    <div class="sc"><div class="sc-ic icb">✈️</div><div class="sc-lbl">Drones<br>Available</div><div class="sc-val" id="s-dav">—</div><div class="sc-sub" id="s-dtot">of — total</div></div>
+    <div class="sc"><div class="sc-ic icp">📷</div><div class="sc-lbl">Cameras<br>Online</div><div class="sc-val">5</div><div class="sc-sub">of 6 total</div></div>
+    <div class="sc"><div class="sc-ic icg">🚑</div><div class="sc-lbl">Ambulances<br>Ready</div><div class="sc-val">2</div><div class="sc-sub">of 4 total</div></div>
+    <div class="sc"><div class="sc-ic ico">📈</div><div class="sc-lbl">Avg<br>Response</div><div class="sc-val" id="s-avg">—</div><div class="sc-sub">drone arrival</div></div>
+    <div class="sc"><div class="sc-ic icgr">✅</div><div class="sc-lbl">Resolved<br>Today</div><div class="sc-val" id="s-res">—</div><div class="sc-sub">incidents</div></div>
+  </div>
+  <div class="dash-grid">
+    <div class="box">
+      <div class="bh"><div class="bt">🚨 Recent Incidents</div><span style="font-size:11px;color:var(--blue2);cursor:pointer" onclick="goto('hosp',document.querySelectorAll('.ni')[3])">View all →</span></div>
+      <div id="recent-incidents"><div style="font-size:12px;color:var(--t3);text-align:center;padding:20px">Loading incidents...</div></div>
+    </div>
+    <div class="box">
+      <div class="bh"><div class="bt">📡 Live Activity Feed</div><span style="font-size:10px;background:rgba(34,197,94,.15);color:var(--green);padding:3px 8px;border-radius:6px">LIVE</span></div>
+      <div id="activity-feed">
+        <div class="act-item"><div class="act-icon ai-g">✅</div><div><div class="act-text">DRN-001 Eagle dispatched to MG Road</div><div class="act-time">just now</div></div></div>
+        <div class="act-item"><div class="act-icon ai-r">⚠️</div><div><div class="act-text">New accident detected — Ring Road Flyover</div><div class="act-time">2 min ago</div></div></div>
+        <div class="act-item"><div class="act-icon ai-b">🔍</div><div><div class="act-text">YOLOv8 detected vehicle collision — 92% confidence</div><div class="act-time">3 min ago</div></div></div>
+        <div class="act-item"><div class="act-icon ai-o">🚑</div><div><div class="act-text">AMB-002 dispatched to ITO Junction</div><div class="act-time">5 min ago</div></div></div>
+        <div class="act-item"><div class="act-icon ai-g">✅</div><div><div class="act-text">Incident #12 resolved — Hitech City</div><div class="act-time">8 min ago</div></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="dash-grid2">
+    <div class="box">
+      <div class="bh"><div class="bt">🚀 Quick Dispatch</div></div>
+      <div class="dispatch-section">
+        <div class="dispatch-inputs">
+          <input class="dinp" id="d-location" placeholder="📍 Location name (e.g. MG Road Junction)"/>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <input class="dinp" id="d-lat" placeholder="Latitude (e.g. 17.3850)"/>
+            <input class="dinp" id="d-lon" placeholder="Longitude (e.g. 78.4867)"/>
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--t3);margin-bottom:6px">Severity:</div>
+            <div class="sev-btns">
+              <div class="sev-btn" onclick="selSev(this,'moderate')">Moderate</div>
+              <div class="sev-btn sel" onclick="selSev(this,'severe')">Severe</div>
+              <div class="sev-btn" onclick="selSev(this,'critical')">Critical</div>
+            </div>
+          </div>
+        </div>
+        <button class="dispatch-btn" onclick="quickDispatch()">🚨 DISPATCH NEAREST DRONE</button>
+        <div class="dispatch-result" id="dispatch-result"></div>
+      </div>
+    </div>
+    <div class="box">
+      <div class="bh"><div class="bt">🗺️ Map Preview</div><span style="font-size:11px;color:var(--blue2);cursor:pointer" onclick="goto('drone',document.querySelectorAll('.ni')[2])">Full map →</span></div>
+      <div id="miniMap"></div>
+    </div>
+  </div>
+</div>
+
+<!-- AI MONITORING -->
+<div class="pg" id="pg-aimon">
+  <div class="ph">
+    <div><h1>AI Monitoring System</h1><p>Real-time accident detection with computer vision</p></div>
+    <span class="pill pill-g"><span class="pdot2"></span>5 Cameras Active</span>
+  </div>
+  <div class="ai-wrap">
+    <div class="box">
+      <div class="bh"><div class="bt">📹 Traffic Camera Feeds</div><button style="background:var(--card2);border:1px solid var(--border2);color:var(--t2);padding:6px 14px;border-radius:8px;font-size:12px;cursor:pointer">⚙️ Configure</button></div>
+      <div class="camgrid">
+
+        <!-- LIVE WEBCAM FEED - spans full width -->
+        <div class="cam" style="grid-column:span 3;margin-bottom:4px">
+          <div style="background:#040910;border-radius:8px;overflow:hidden;position:relative">
+            <img id="live-cam-img"
+                 src="/incidents/camera/live"
+                 style="width:100%;height:220px;object-fit:cover;display:block"
+                 onerror="this.style.display='none';document.getElementById('cam-offline').style.display='flex'"/>
+            <div id="cam-offline" style="display:none;height:220px;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--t3)">
+              <div style="font-size:32px">📷</div>
+              <div style="font-size:13px">Camera offline — connect webcam</div>
+            </div>
+            <div id="det-badge" style="display:none;position:absolute;top:10px;left:10px;background:rgba(239,68,68,.95);color:#fff;padding:5px 12px;border-radius:8px;font-size:12px;font-weight:700;animation:blink-badge 1s infinite">
+              🚨 ACCIDENT DETECTED
+            </div>
+            <div style="position:absolute;top:10px;right:10px;background:rgba(34,197,94,.2);border:1px solid rgba(34,197,94,.4);color:var(--green);padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600">● LIVE</div>
+          </div>
+          <div class="cfoot">
+            <div class="cname">CAM-000 Live Webcam — YOLOv8 Active</div>
+            <div class="ctags"><span class="tag tgr">live</span><span class="tag tpu">AI</span><span class="tag tgr">OpenCV</span></div>
+          </div>
+        </div>
+
+        <div class="cam"><div class="cfeed">📹<div class="cdot cdg"></div></div><div class="cfoot"><div class="cname">CAM-001 MG Road Junction</div><div class="ctags"><span class="tag tgr">online</span><span class="tag tpu">AI</span></div></div></div>
+        <div class="cam"><div class="cfeed">📹<div class="cdot cdg"></div></div><div class="cfoot"><div class="cname">CAM-002 Ring Road Flyover</div><div class="ctags"><span class="tag tgr">online</span><span class="tag tpu">AI</span></div></div></div>
+        <div class="cam"><div class="cfeed">📹<div class="cdot cdg"></div></div><div class="cfoot"><div class="cname">CAM-003 Connaught Place</div><div class="ctags"><span class="tag tgr">online</span><span class="tag tpu">AI</span></div></div></div>
+        <div class="cam"><div class="cfeed">📹<div class="cdot cdo"></div></div><div class="cfoot"><div class="cname">CAM-004 India Gate Circle</div><div class="ctags"><span class="tag tmn">maintenance</span></div></div></div>
+        <div class="cam"><div class="cfeed">📹<div class="cdot cdg"></div></div><div class="cfoot"><div class="cname">CAM-005 ITO Junction</div><div class="ctags"><span class="tag tgr">online</span><span class="tag tpu">AI</span></div></div></div>
+        <div class="cam"><div class="cfeed">📹<div class="cdot cdg"></div></div><div class="cfoot"><div class="cname">CAM-006 Kashmere Gate</div><div class="ctags"><span class="tag tgr">online</span><span class="tag tpu">AI</span></div></div></div>
+      </div>
+    </div>
+    <div class="box">
+      <div class="bh"><div class="bt">🔮 AI Detection Engine</div><div style="display:flex;gap:6px"><button style="background:rgba(34,197,94,.2);color:var(--green);border:none;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600">ACTIVE</button><button style="background:var(--border2);color:var(--t2);border:none;padding:4px 10px;border-radius:6px;font-size:11px">⏸</button></div></div>
+      <div class="mbox">
+        <div style="font-size:13px;font-weight:600;margin-bottom:2px">YOLOv8 Detection Model</div>
+        <div style="font-size:11px;color:var(--t3);margin-bottom:12px">Real-time accident detection CNN <span style="color:var(--purple)">v8.0.2</span></div>
+        <div class="mb-stats">
+          <div><div class="msv bl">28</div><div class="msl">Frames</div></div>
+          <div><div class="msv pu">5</div><div class="msl">Feeds</div></div>
+          <div><div class="msv">47ms</div><div class="msl">Latency</div></div>
+          <div><div class="msv gr">98.7%</div><div class="msl">Accuracy</div></div>
+        </div>
+      </div>
+      <div class="dsec">Detection Classes</div>
+      <div class="dcls">
+        <div class="dc"><div class="dct"><div class="dcn">🚗 Vehicle Collision</div><div class="dcp">92%</div></div><div class="dbar"><div class="dfil dfbl" style="width:92%"></div></div></div>
+        <div class="dc"><div class="dct"><div class="dcn">🚶 Pedestrian</div><div class="dcp">88%</div></div><div class="dbar"><div class="dfil dfbl" style="width:88%"></div></div></div>
+        <div class="dc"><div class="dct"><div class="dcn">⚠️ Severity</div><div class="dcp or">85%</div></div><div class="dbar"><div class="dfil dfor" style="width:85%"></div></div></div>
+        <div class="dc"><div class="dct"><div class="dcn">🔥 Fire/Smoke</div><div class="dcp or">79%</div></div><div class="dbar"><div class="dfil dfor" style="width:79%"></div></div></div>
+      </div>
+      <div style="margin-top:14px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;color:var(--t2)"><span>Confidence Threshold</span><span id="conf-val">75%</span></div>
+        <input type="range" min="0" max="100" value="75" style="width:100%;accent-color:var(--blue)" oninput="document.getElementById('conf-val').textContent=this.value+'%'"/>
+      </div>
+      <!-- Live detection status -->
+      <div style="margin-top:14px;background:var(--card2);border-radius:8px;padding:12px">
+        <div style="font-size:11px;color:var(--t3);margin-bottom:6px">Live Detection Status</div>
+        <div id="det-status" style="font-size:13px;color:var(--t2)">Scanning...</div>
+        <div id="det-conf" style="font-size:11px;color:var(--t3);margin-top:2px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DRONE CONTROL -->
+<div class="pg" id="pg-drone">
+  <div class="ph">
+    <div><h1>Drone Control Center</h1><p>Fleet management and dispatch operations</p></div>
+    <span class="pill pill-b" id="drone-pill">Loading...</span>
+  </div>
+  <div class="drow">
+    <div class="box">
+      <div class="bh"><div class="bt">✈️ Fleet Status</div></div>
+      <div id="fleet-list"><div style="font-size:12px;color:var(--t3);text-align:center;padding:20px">Loading drones...</div></div>
+    </div>
+    <div>
+      <div class="mwrap">
+        <div class="mhead"><div class="bt">📍 Live Tracking</div></div>
+        <div id="droneMap"></div>
+      </div>
+      <div class="box">
+        <div class="bh" style="margin-bottom:0"><div class="bt">🔀 Route Optimization</div><span style="font-size:12px;background:var(--card2);padding:4px 10px;border-radius:6px;color:var(--t2)">A* Algorithm</span></div>
+        <div class="rtabs">
+          <div class="rtab on" onclick="this.parentNode.querySelectorAll('.rtab').forEach(t=>t.classList.remove('on'));this.classList.add('on')">A* Search</div>
+          <div class="rtab" onclick="this.parentNode.querySelectorAll('.rtab').forEach(t=>t.classList.remove('on'));this.classList.add('on')">Dijkstra</div>
+        </div>
+        <div class="rcard">
+          <div class="rchead"><div class="rcname">⚡ Drone Route</div><span class="rcb rcbopt">Optimal</span></div>
+          <div class="rcst"><div><div class="rsv">2.4km</div><div class="rsl">Distance</div></div><div><div class="rsv">2:25</div><div class="rsl">ETA</div></div><div><div class="rsv">50m</div><div class="rsl">Altitude</div></div></div>
+          <div class="rpath">📍 Base Station → 📍 Waypoint A → 📍 Incident Site</div>
+        </div>
+        <div class="rcard">
+          <div class="rchead"><div class="rcname">🚑 Ambulance Route</div><span class="rcb rcbtr">⚠️ Traffic</span></div>
+          <div class="rcst"><div><div class="rsv or">5.8km</div><div class="rsl">Distance</div></div><div><div class="rsv or">7:00</div><div class="rsl">ETA</div></div><div><div class="rsv or">Moderate</div><div class="rsl">Traffic</div></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--t3);margin-top:8px"><span>Route congestion</span><span>45%</span></div>
+          <div class="ctrk"><div class="cfil2" style="width:45%"></div></div>
+          <div class="rpath">📍 Station → 📍 MG Road → 📍 Ring Road → 📍 Incident Site</div>
+        </div>
+        <div class="etabox"><div class="etas">Drone arrives</div><div class="etav">4:35</div><div class="etas">before ambulance</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HOSPITAL -->
+<div class="pg" id="pg-hosp">
+  <div class="ph">
+    <div><h1>Hospital Dashboard</h1><p>Incoming emergencies and resource management</p></div>
+    <span class="pill pill-g"><span class="pdot2"></span>3 Active Emergencies</span>
+  </div>
+  <div class="hrow">
+    <div>
+      <div style="font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:14px;color:var(--red)">⚠️ Incoming Emergencies</div>
+      <div class="igrid">
+        <div class="icard"><div class="itop"><div class="iname">Multi-vehicle collision on Ring Road</div><div class="idb idbdr">drone<br>dispatched</div></div><span class="sev sevs">severe</span><div class="iloc">📍 Ring Road Flyover · 🕐 just now</div><div class="epair"><div class="epd"><div class="epv epvb">2:25</div><div class="epl">Drone ETA</div></div><div class="epa"><div class="epv epvg">7m</div><div class="epl">Ambulance ETA</div></div></div><div class="iacts"><button class="abtn">📹 Live Feed</button><button class="abtn">🎙️ Audio</button></div></div>
+        <div class="icard"><div class="itop"><div class="iname">Pedestrian hit near ITO Junction</div><div class="idb idbam">ambulance<br>dispatched</div></div><span class="sev sevc">critical</span><div class="iloc">📍 ITO Junction · 🕐 2 mins ago</div><div class="epair"><div class="epd"><div class="epv epvb">1:00</div><div class="epl">Drone ETA</div></div><div class="epa"><div class="epv epvg">5m</div><div class="epl">Ambulance ETA</div></div></div><div class="iacts"><button class="abtn">📹 Live Feed</button><button class="abtn">🎙️ Audio</button></div></div>
+        <div class="icard"><div class="itop"><div class="iname">Two-wheeler accident at MG Road</div><div class="idb idbdr">drone<br>arrived</div></div><span class="sev sevm">moderate</span><div class="iloc">📍 MG Road Junction · 🕐 5 mins ago</div><div class="epair"><div class="epd"><div class="epv epvb">—</div><div class="epl">Drone ETA</div></div><div class="epa"><div class="epv epvg">3m</div><div class="epl">Ambulance ETA</div></div></div><div class="iacts"><button class="abtn">📹 Live Feed</button><button class="abtn">🎙️ Audio</button></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="hcap">
+        <div class="bt" style="margin-bottom:14px">🏥 Hospital Capacity</div>
+        <div class="hcrow"><div class="hcname"><span>Safdarjung Hospital</span><span>35/40</span></div><div class="hcst lim">limited</div><div class="hcbar"><div class="hcfil" style="width:87%"></div></div><div style="font-size:10px;color:var(--t3);margin-top:2px">beds</div></div>
+        <div class="hcrow"><div class="hcname"><span>Max Super Specialty</span><span>18/30</span></div><div class="hcst acc">accepting</div><div class="hcbar"><div class="hcfil acc" style="width:60%"></div></div><div style="font-size:10px;color:var(--t3);margin-top:2px">beds</div></div>
+      </div>
+      <div class="afleet">
+        <div class="bt" style="margin-bottom:12px">🚑 Ambulance Fleet</div>
+        <div class="aitm"><div class="aico">🚑</div><div class="ainf"><div class="aitop"><div class="aname">AMB-001</div><span class="abadge abav">available</span></div><div class="acrew">👨‍⚕️ Dr. Sharma, Paramedic Singh</div></div></div>
+        <div class="aitm"><div class="aico">🚑</div><div class="ainf"><div class="aitop"><div class="aname">AMB-002</div><span class="abadge abdi">dispatched</span></div><div class="acrew">👨‍⚕️ Dr. Patel, Paramedic Kumar</div></div></div>
+        <div class="aitm"><div class="aico">🚑</div><div class="ainf"><div class="aitop"><div class="aname">AMB-003</div><span class="abadge abav">available</span></div><div class="acrew">👨‍⚕️ Dr. Rao, Paramedic Verma</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DOCS -->
+<div class="pg" id="pg-docs">
+  <div class="ph"><div><h1>Documentation</h1><p>System architecture, workflows and technical specs</p></div></div>
+  <div class="dtabs">
+    <div class="dtab on" onclick="sdoc('arch',this)">Architecture</div>
+    <div class="dtab" onclick="sdoc('wf',this)">Workflow</div>
+    <div class="dtab" onclick="sdoc('algo',this)">Algorithms</div>
+    <div class="dtab" onclick="sdoc('met',this)">Metrics</div>
+  </div>
+  <div class="dtc on" id="dtc-arch">
+    <div class="arch">
+      <div style="font-size:16px;font-weight:700;margin-bottom:24px">System Block Diagram</div>
+      <div class="arch-row"><div class="abox abpu">Traffic Cameras<div class="arch-sub">CCTV Feeds</div></div><div class="abox abbl">IoT Sensors<div class="arch-sub">Road Data</div></div><div class="abox abgr">Emergency Calls<div class="arch-sub">Reports</div></div></div>
+      <div class="arch-arr">↓</div>
+      <div class="arch-row"><div class="abox abmn">🔲 AI Processing Layer<div class="arch-sub">YOLO/CNN Detection · Severity Analysis</div></div></div>
+      <div class="arch-arr">↓</div>
+      <div class="arch-row"><div class="abox abcy" style="min-width:200px">MQTT Broker<div class="arch-sub">Real-time Messaging</div></div></div>
+      <div class="arch-arr">↓</div>
+      <div class="arch-row"><div class="abox abbl">Drones<div class="arch-sub">First Aid</div></div><div class="abox abgr">Ambulance<div class="arch-sub">Transport</div></div><div class="abox abyl">Hospital<div class="arch-sub">Treatment</div></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px;text-align:left">
+        <div><div style="font-size:13px;font-weight:600;color:var(--t2);margin-bottom:8px">Edge Computing</div><div class="chips"><span class="chip">NVIDIA Jetson</span><span class="chip">TensorRT</span><span class="chip">OpenCV</span></div></div>
+        <div><div style="font-size:13px;font-weight:600;color:var(--t2);margin-bottom:8px">Cloud Infrastructure</div><div class="chips"><span class="chip">AWS IoT</span><span class="chip">Kubernetes</span><span class="chip">Redis</span></div></div>
+      </div>
+    </div>
+    <div class="two">
+      <div class="sfbox">
+        <div style="font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:16px">🛡️ Safety &amp; Compliance</div>
+        <div class="sfg"><div class="sfgn">Regulatory Compliance</div><div class="sfi"><span class="sig">✅</span>DGCA guidelines for drone operations</div><div class="sfi"><span class="sig">✅</span>No-fly zone detection and automatic avoidance</div><div class="sfi"><span class="sig">✅</span>Maximum altitude and distance restrictions enforced</div></div>
+        <div class="sfg"><div class="sfgn">Data Privacy</div><div class="sfi"><span class="sig">✅</span>End-to-end encryption for all communications</div><div class="sfi"><span class="sig">✅</span>GDPR-compliant data handling procedures</div></div>
+        <div class="sfg"><div class="sfgn">Failure Handling</div><div class="sfi"><span class="sio">⚠️</span>Automatic return-to-base on low battery</div><div class="sfi"><span class="sio">⚠️</span>Redundant communication channels (4G/5G + Satellite)</div></div>
+      </div>
+      <div class="sfbox">
+        <div style="font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:16px">⚡ Future Enhancements</div>
+        <div class="enhi"><div><div class="enhn">⚡ Swarm Intelligence</div><div class="enhd">Multiple drones for large-scale incidents</div></div><span class="phb">Phase 2</span></div>
+        <div class="enhi"><div><div class="enhn">⚡ Predictive Analytics</div><div class="enhd">ML models to predict accident-prone areas</div></div><span class="phb">Phase 2</span></div>
+        <div class="enhi"><div><div class="enhn">⚡ Blockchain Logging</div><div class="enhd">Immutable audit trail for all responses</div></div><span class="phb">Phase 3</span></div>
+        <div class="enhi"><div><div class="enhn">⚡ V2X Integration</div><div class="enhd">Vehicle-to-Everything crash detection</div></div><span class="phb">Phase 3</span></div>
+        <div class="enhi"><div><div class="enhn">⚡ AR Glasses Support</div><div class="enhd">First responders with AR overlay</div></div><span class="phb">Phase 4</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="dtc" id="dtc-wf">
+    <div class="box">
+      <div class="bt" style="margin-bottom:16px">🔄 Emergency Response Workflow</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:16px;background:var(--card2);border-radius:10px;padding:14px"><div style="width:36px;height:36px;background:var(--blue);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">1</div><div><div style="font-weight:600;margin-bottom:2px">Accident Detection</div><div style="font-size:12px;color:var(--t3)">CCTV feeds into YOLOv8 → accident classified with confidence score</div></div></div>
+        <div style="text-align:center;color:var(--t3)">↓</div>
+        <div style="display:flex;align-items:center;gap:16px;background:var(--card2);border-radius:10px;padding:14px"><div style="width:36px;height:36px;background:var(--purple);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">2</div><div><div style="font-weight:600;margin-bottom:2px">Severity Analysis</div><div style="font-size:12px;color:var(--t3)">AI scores severity → critical / severe / moderate → priority queue</div></div></div>
+        <div style="text-align:center;color:var(--t3)">↓</div>
+        <div style="display:flex;align-items:center;gap:16px;background:var(--card2);border-radius:10px;padding:14px"><div style="width:36px;height:36px;background:var(--orange);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">3</div><div><div style="font-weight:600;margin-bottom:2px">Drone Dispatch</div><div style="font-size:12px;color:var(--t3)">Haversine distance → nearest idle drone → MQTT dispatch command sent</div></div></div>
+        <div style="text-align:center;color:var(--t3)">↓</div>
+        <div style="display:flex;align-items:center;gap:16px;background:var(--card2);border-radius:10px;padding:14px"><div style="width:36px;height:36px;background:var(--green);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">4</div><div><div style="font-weight:600;margin-bottom:2px">First Response</div><div style="font-size:12px;color:var(--t3)">Drone arrives before ambulance → delivers kit → hospital alerted</div></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="dtc" id="dtc-algo">
+    <div class="two">
+      <div class="box"><div class="bt" style="margin-bottom:14px">🗺️ Haversine Formula</div><div style="background:var(--card2);border-radius:10px;padding:14px;font-family:monospace;font-size:12px;color:var(--blue2);line-height:1.8">def haversine(lat1,lon1,lat2,lon2):<br>&nbsp;&nbsp;R = 6371.0<br>&nbsp;&nbsp;φ1,φ2 = radians(lat1),radians(lat2)<br>&nbsp;&nbsp;Δφ = radians(lat2-lat1)<br>&nbsp;&nbsp;Δλ = radians(lon2-lon1)<br>&nbsp;&nbsp;a = sin(Δφ/2)²+cos(φ1)·cos(φ2)·sin(Δλ/2)²<br>&nbsp;&nbsp;return R·2·atan2(√a,√(1-a))</div><div style="font-size:12px;color:var(--t3);margin-top:12px">Selects nearest idle drone by great-circle distance.</div></div>
+      <div class="box"><div class="bt" style="margin-bottom:14px">⚡ A* Route Algorithm</div><div style="background:var(--card2);border-radius:10px;padding:14px;font-size:12px;color:var(--t2);line-height:1.8"><div style="margin-bottom:8px"><span style="color:var(--blue2);font-weight:600">f(n) = g(n) + h(n)</span></div><div>g(n) = cost from start to node n</div><div>h(n) = estimated cost to goal</div><div style="margin-top:8px;color:var(--t3)">Always finds optimal path. 40% faster than Dijkstra on urban grids.</div></div></div>
+    </div>
+  </div>
+  <div class="dtc" id="dtc-met">
+    <div class="sgrid" style="grid-template-columns:repeat(4,1fr)">
+      <div class="sc"><div class="sc-ic icg">⚡</div><div class="sc-lbl">Avg Detection<br>Latency</div><div class="sc-val">47ms</div><div class="sc-sub">YOLOv8 inference</div></div>
+      <div class="sc"><div class="sc-ic icb">🚁</div><div class="sc-lbl">Avg Dispatch<br>Time</div><div class="sc-val">1.2s</div><div class="sc-sub">decision to MQTT</div></div>
+      <div class="sc"><div class="sc-ic ico">📍</div><div class="sc-lbl">Avg Drone<br>Response</div><div class="sc-val">2.4m</div><div class="sc-sub">before ambulance</div></div>
+      <div class="sc"><div class="sc-ic icp">🎯</div><div class="sc-lbl">Detection<br>Accuracy</div><div class="sc-val">98.7%</div><div class="sc-sub">on test dataset</div></div>
+    </div>
+  </div>
+</div>
+
+<style>
+@keyframes blink-badge{0%,100%{opacity:1}50%{opacity:.6}}
+</style>
+
+<script>
+let selSeverity = 'severe';
+let miniMapInit = false;
+let droneMapInit = false;
+
+function goto(page, el) {
+  document.querySelectorAll('.pg').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.ni').forEach(n => n.classList.remove('active'));
+  document.getElementById('pg-' + page).classList.add('on');
+  el.classList.add('active');
+  if (page === 'drone' && !droneMapInit) initDroneMap();
+}
+
+function sdoc(id, el) {
+  document.querySelectorAll('.dtab').forEach(t => t.classList.remove('on'));
+  document.querySelectorAll('.dtc').forEach(c => c.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('dtc-' + id).classList.add('on');
+}
+
+function selSev(el, val) {
+  selSeverity = val;
+  document.querySelectorAll('.sev-btn').forEach(b => b.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+async function loadStats() {
+  try {
+    const r = await fetch('/stats');
+    const d = await r.json();
+    document.getElementById('s-inc').textContent = d.active_incidents;
+    document.getElementById('s-sev').textContent = (d.severe_incidents||0) + ' severe';
+    document.getElementById('s-dav').textContent = d.drones_available;
+    document.getElementById('s-dtot').textContent = 'of ' + d.total_drones + ' total';
+    document.getElementById('s-avg').textContent  = d.avg_response_min + 'm';
+    document.getElementById('s-res').textContent  = d.resolved_today;
+  } catch(e) {}
+}
+
+async function loadIncidents() {
+  try {
+    const r = await fetch('/incidents/');
+    const list = await r.json();
+    const el = document.getElementById('recent-incidents');
+    if (!list.length) { el.innerHTML = '<div style="font-size:12px;color:var(--t3);text-align:center;padding:20px">No incidents yet.</div>'; return; }
+    const sevColor = {severe:'dot-r',critical:'dot-r',moderate:'dot-y',detected:'dot-o'};
+    const sevBadge = {severe:'ib-s',critical:'ib-c',moderate:'ib-m'};
+    el.innerHTML = list.slice(0,5).map(i => `
+      <div class="inc-row">
+        <div class="inc-dot ${sevColor[i.severity]||'dot-y'}"></div>
+        <div class="inc-info">
+          <div class="inc-name">${i.type.replace('_',' ')} — ${i.location_name}</div>
+          <div class="inc-loc">📍 ${i.location_name} · ${i.status}</div>
+        </div>
+        <span class="inc-badge ${sevBadge[i.severity]||'ib-m'}">${i.severity}</span>
+      </div>`).join('');
+  } catch(e) {}
+}
+
+async function loadFleet() {
+  try {
+    const r = await fetch('/drones/');
+    const list = await r.json();
+    const el = document.getElementById('fleet-list');
+    if (!list.length) { el.innerHTML = '<div style="font-size:12px;color:var(--t3);text-align:center;padding:20px">No drones seeded yet.</div>'; return; }
+    const badge = {idle:'dbav',dispatched:'dbdi',charging:'dbch',returning:'dbdi'};
+    const bfil  = {idle:'bfg',dispatched:'bfy',charging:'bfr',returning:'bfy'};
+    const avail = list.filter(d => d.status==='idle').length;
+    document.getElementById('drone-pill').textContent = avail+'/'+list.length+' Available';
+    el.innerHTML = list.map(d => `
+      <div class="ditm">
+        <div class="dico">✈️</div>
+        <div class="dinf">
+          <div class="ditop">
+            <div class="dname">${d.name}</div>
+            <span class="dbadge ${badge[d.status]||'dbav'}">${d.status}</span>
+          </div>
+          <div class="brow">🔋
+            <div class="btrack"><div class="bfil ${bfil[d.status]||'bfg'}" style="width:${d.battery}%"></div></div>
+            ${Math.round(d.battery)}%
+          </div>
+        </div>
+      </div>`).join('');
+  } catch(e) {}
+}
+
+async function quickDispatch() {
+  const loc = document.getElementById('d-location').value || 'Manual Alert';
+  const lat = parseFloat(document.getElementById('d-lat').value) || 17.3850;
+  const lon = parseFloat(document.getElementById('d-lon').value) || 78.4867;
+  const btn = document.querySelector('.dispatch-btn');
+  const res = document.getElementById('dispatch-result');
+  btn.textContent = '⏳ Dispatching...';
+  btn.disabled = true;
+  try {
+    const r = await fetch(`/incidents/manual?lat=${lat}&lon=${lon}&location_name=${encodeURIComponent(loc)}&severity=${selSeverity}`,{method:'POST'});
+    const d = await r.json();
+    res.style.display = 'block';
+    res.textContent = d.dispatch.success ? `✅ ${d.dispatch.message}` : `❌ ${d.dispatch.message}`;
+    loadStats(); loadIncidents(); loadFleet();
+    addActivity(`🚀 Drone dispatched to ${loc}`,'ai-g');
+  } catch(e) {
+    res.style.display='block';
+    res.textContent='❌ Dispatch failed — check server';
+    res.style.color='var(--red)';
+  }
+  btn.textContent='🚨 DISPATCH NEAREST DRONE';
+  btn.disabled=false;
+}
+
+function addActivity(text, iconClass) {
+  const feed = document.getElementById('activity-feed');
+  const icons = {'ai-g':'✅','ai-r':'⚠️','ai-b':'🔍','ai-o':'🚑'};
+  const item = document.createElement('div');
+  item.className = 'act-item';
+  item.innerHTML = `<div class="act-icon ${iconClass}">${icons[iconClass]||'📡'}</div><div><div class="act-text">${text}</div><div class="act-time">just now</div></div>`;
+  feed.insertBefore(item, feed.firstChild);
+  if (feed.children.length > 8) feed.removeChild(feed.lastChild);
+}
+
+function initMiniMap() {
+  if (miniMapInit) return;
+  miniMapInit = true;
+  const map = L.map('miniMap').setView([17.3850,78.4867],12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM'}).addTo(map);
+  const icon = L.divIcon({html:'<div style="background:#3b82f6;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;border:2px solid #fff">✈️</div>',iconSize:[22,22],iconAnchor:[11,11],className:''});
+  [{lat:17.3850,lon:78.4867},{lat:17.4400,lon:78.3489},{lat:17.4100,lon:78.5100}].forEach(d=>L.marker([d.lat,d.lon],{icon}).addTo(map));
+}
+
+function initDroneMap() {
+  droneMapInit = true;
+  const map = L.map('droneMap').setView([17.3850,78.4867],12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM'}).addTo(map);
+  const icon = L.divIcon({html:'<div style="background:#3b82f6;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;border:2px solid #fff">✈️</div>',iconSize:[28,28],iconAnchor:[14,14],className:''});
+  let markers=[];
+  async function refresh(){
+    try{
+      const r=await fetch('/drones/');
+      const list=await r.json();
+      markers.forEach(m=>map.removeLayer(m));
+      markers=[];
+      list.forEach(d=>{
+        const m=L.marker([d.latitude,d.longitude],{icon}).bindPopup(`<b>${d.name}</b><br>Status: ${d.status}<br>Battery: ${Math.round(d.battery)}%`).addTo(map);
+        markers.push(m);
+      });
+    }catch(e){}
+  }
+  refresh();
+  setInterval(refresh,3000);
+}
+
+// Check camera detection status every 3 seconds
+async function checkCameraDetection() {
+  try {
+    const r = await fetch('/incidents/camera/status');
+    const d = await r.json();
+    const badge = document.getElementById('det-badge');
+    const status = document.getElementById('det-status');
+    const conf = document.getElementById('det-conf');
+    if (d.detected && d.confidence > 0.5) {
+      badge.style.display = 'block';
+      badge.textContent = '🚨 ' + d.label.toUpperCase() + ' DETECTED';
+      if(status) { status.textContent = d.label + ' detected!'; status.style.color='var(--red)'; }
+      if(conf) conf.textContent = 'Confidence: ' + Math.round(d.confidence*100) + '%';
+      addActivity('Camera detected: ' + d.label + ' (' + Math.round(d.confidence*100) + '% confidence)', 'ai-r');
+    } else {
+      badge.style.display = 'none';
+      if(status) { status.textContent = 'No accident detected — scanning...'; status.style.color='var(--t2)'; }
+      if(conf) conf.textContent = '';
+    }
+  } catch(e) {
+    const status = document.getElementById('det-status');
+    if(status) status.textContent = 'Camera offline';
+  }
+}
+
+loadStats();
+loadIncidents();
+loadFleet();
+setTimeout(initMiniMap, 500);
+setInterval(()=>{ loadStats(); loadIncidents(); loadFleet(); }, 5000);
+setInterval(checkCameraDetection, 3000);
+</script>
+</body>
+</html>
